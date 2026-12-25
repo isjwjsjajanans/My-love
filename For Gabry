@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per te ❤</title>
+<style>
+  html,body{margin:0;height:100%;background:radial-gradient(circle at 50% 40%,#2b0a2e,#0a0010 70%);overflow:hidden;font-family:'Courier New',monospace;color:#ffd6e8}
+  canvas{position:absolute;inset:0}
+  #box{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);width:min(92vw,680px);
+    background:rgba(20,5,30,.65);border:1px solid #ff4d94;border-radius:14px;padding:18px 22px;
+    box-shadow:0 0 30px #ff4d9455;backdrop-filter:blur(6px);font-size:clamp(12px,2.6vw,16px);line-height:1.6;white-space:pre-wrap;min-height:150px}
+  .k{color:#ff79c6}.s{color:#f1fa8c}.c{color:#8be9fd}.m{color:#6272a4}
+  #title{position:absolute;top:6%;width:100%;text-align:center;font-size:clamp(20px,5vw,38px);
+    color:#ff4d94;text-shadow:0 0 18px #ff4d94;font-family:Georgia,serif}
+  #hint{position:absolute;top:14%;width:100%;text-align:center;opacity:.6;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title">Buon Natale, amore mio ❤</div>
+<div id="hint">muovi il mouse o tocca lo schermo ✨</div>
+<div id="box"></div>
+
+<script>
+// ====== PERSONALIZZA QUI ======
+const NOME = "Gabry";          // il suo nome o un soprannome
+const DA   = "Meo";    // il tuo nome
+const DATA_INIZIO = new Date("21-08-2026"); // quando vi siete messi insieme
+// ==============================
+
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+let W, H;
+function resize(){ W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener("resize", resize); resize();
+
+// Curva del cuore
+const heart = t => ({
+  x: 16 * Math.pow(Math.sin(t), 3),
+  y: -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t))
+});
+
+// Particelle che formano il cuore
+const N = 900, ps = [];
+for (let i = 0; i < N; i++){
+  const t = Math.random() * Math.PI * 2, p = heart(t), r = 0.75 + Math.random()*0.35;
+  ps.push({
+    tx: p.x * r, ty: p.y * r,
+    x: Math.random()*W, y: Math.random()*H,
+    vx: 0, vy: 0,
+    size: Math.random()*1.8 + 0.6,
+    hue: 330 + Math.random()*30
+  });
+}
+
+const mouse = { x: -999, y: -999 };
+addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener("touchmove", e => { mouse.x = e.touches[0].clientX; mouse.y = e.touches[0].clientY; });
+addEventListener("touchend", () => { mouse.x = mouse.y = -999; });
+
+// Cuoricini che salgono
+const floaters = [];
+function spawn(x, y){
+  floaters.push({ x, y, vy: -1 - Math.random()*1.5, vx: (Math.random()-.5),
+    life: 1, s: 12 + Math.random()*18, ch: ["❤","💖","💕","✨"][Math.floor(Math.random()*4)] });
+}
+addEventListener("click", e => { for (let i=0;i<8;i++) spawn(e.clientX, e.clientY); });
+setInterval(() => spawn(Math.random()*W, H+20), 350);
+
+let time = 0;
+function frame(){
+  time += 0.02;
+  ctx.fillStyle = "rgba(10,0,16,0.22)";
+  ctx.fillRect(0, 0, W, H);
+
+  const beat = 1 + 0.07 * Math.pow(Math.sin(time*3), 8) + 0.03*Math.sin(time*3);
+  const scale = Math.min(W, H) / 48 * beat;
+  const cx = W/2, cy = H*0.40;
+
+  for (const p of ps){
+    const gx = cx + p.tx * scale, gy = cy + p.ty * scale;
+    p.vx += (gx - p.x) * 0.02; p.vy += (gy - p.y) * 0.02;
+    const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
+    if (d < 90){ p.vx += dx/d * 2.2; p.vy += dy/d * 2.2; }
+    p.vx *= 0.9; p.vy *= 0.9;
+    p.x += p.vx; p.y += p.vy;
+    ctx.fillStyle = `hsla(${p.hue},100%,65%,.9)`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill();
+  }
+
+  for (let i = floaters.length-1; i >= 0; i--){
+    const f = floaters[i];
+    f.x += f.vx; f.y += f.vy; f.life -= 0.004;
+    ctx.globalAlpha = Math.max(f.life, 0);
+    ctx.font = f.s + "px serif"; ctx.fillText(f.ch, f.x, f.y);
+    ctx.globalAlpha = 1;
+    if (f.life <= 0) floaters.splice(i, 1);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+// ====== Il messaggio, scritto come codice ======
+const giorni = Math.floor((Date.now() - DATA_INIZIO) / 864e5);
+const righe = [
+  `<span class="m">// Un piccolo programma, scritto con il cuore</span>`,
+  `<span class="k">class</span> <span class="c">Noi</span> {`,
+  `  <span class="k">constructor</span>() {`,
+  `    <span class="k">this</span>.giorniInsieme = <span class="s">${giorni}</span>;`,
+  `    <span class="k">this</span>.bug = <span class="s">null</span>; <span class="m">// con te non ce ne sono</span>`,
+  `  }`,
+  `  <span class="c">amarti</span>() { <span class="k">while</span>(<span class="s">true</span>) { <span class="c">amarti</span>(); } }`,
+  `}`,
+  ``,
+  `<span class="k">const</span> tu = <span class="k">new</span> <span class="c">Persona</span>(<span class="s">"${NOME}"</span>);`,
+  `<span class="k">if</span> (tu.<span class="c">sorridi</span>()) { mondo.<span class="c">siIlluminaDi</span>(<span class="s">"mille luci"</span>); }`,
+  ``,
+  `<span class="m">// Return: tutto il mio amore, senza exception.</span>`,
+  `<span class="k">return</span> <span class="s">"Ti amo oggi, domani e per sempre ❤"</span>;`,
+  ``,
+  `<span class="m">// Buon Natale. Sempre tuo, ${DA}.</span>`
+];
+
+const box = document.getElementById("box");
+let riga = 0, out = "";
+function scrivi(){
+  if (riga >= righe.length){ box.innerHTML = out + `<span style="color:#ff4d94">█</span>`; return; }
+  out += righe[riga] + "\n"; riga++;
+  box.innerHTML = out + `<span style="color:#ff4d94">█</span>`;
+  setTimeout(scrivi, 650);
+}
+setTimeout(scrivi, 1200);
+</script>
+</body>
+</html>
